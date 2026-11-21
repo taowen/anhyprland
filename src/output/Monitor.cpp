@@ -1137,6 +1137,10 @@ void CMonitor::addDamage(const CBox& box) {
 }
 
 bool CMonitor::shouldSkipScheduleFrameOnMouseEvent() {
+    // The Android host presents the cursor independently of the desktop buffer.
+    if (m_output->getBackend()->type() == Aquamarine::AQ_BACKEND_ANDROID)
+        return true;
+
     static auto PNOBREAK = CConfigValue<Config::INTEGER>("cursor:no_break_fs_vrr");
     static auto PMINRR   = CConfigValue<Config::INTEGER>("cursor:min_refresh_rate");
 

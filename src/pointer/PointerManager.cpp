@@ -681,7 +681,8 @@ void CPointerManager::renderSoftwareCursorsFor(PHLMONITOR pMonitor, const Time::
 
     auto state = stateFor(pMonitor);
 
-    if (!state->hardwareFailed && state->softwareLocks == 0 && !screencopy) {
+    const bool separateCursor = pMonitor->m_output->getBackend()->type() == Aquamarine::AQ_BACKEND_ANDROID;
+    if (!screencopy && (separateCursor || (!state->hardwareFailed && state->softwareLocks == 0))) {
         if (m_currentCursorImage.surface)
             m_currentCursorImage.surface->resource()->frame(now);
         return;
@@ -690,7 +691,7 @@ void CPointerManager::renderSoftwareCursorsFor(PHLMONITOR pMonitor, const Time::
     // don't render cursor on screencopy if using sw cursors
     // otherwise we draw the cursor again for screencopy when using sw cursors
     // unless this is toplevel capture and we *actually* have to force render cursors
-    if (screencopy && !forceRender && (state->hardwareFailed || state->softwareLocks != 0))
+    if (screencopy && !separateCursor && !forceRender && (state->hardwareFailed || state->softwareLocks != 0))
         return;
 
     auto box = state->box.copy();
