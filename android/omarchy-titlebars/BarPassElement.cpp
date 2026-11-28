@@ -1,0 +1,34 @@
+#include "AndroidCompositor.hpp"
+#include "BarPassElement.hpp"
+#include <src/render/OpenGL.hpp>
+#include <src/render/Renderer.hpp>
+#include "barDeco.hpp"
+
+using namespace Render::GL;
+
+COmarchyFloatingBarPassElement::COmarchyFloatingBarPassElement(const COmarchyFloatingBarPassElement::SBarData &data_) : data(data_) { ; }
+
+std::vector<UP<IPassElement>> COmarchyFloatingBarPassElement::draw() {
+  data.deco->renderPass(OmarchyTitlebars::renderer()->m_renderData.pMonitor.lock(), data.a);
+  return {};
+}
+
+bool COmarchyFloatingBarPassElement::needsLiveBlur() {
+  static auto PENABLEBLURGLOBAL = CConfigValue<Config::BOOL>("decoration:blur:enabled");
+
+  // The color the bar draws in (focus, forced color and its animation), so
+  // this agrees with renderPass on whether the bar blurs.
+  CHyprColor color = data.deco->m_cRealBarColor ? data.deco->m_cRealBarColor->value()
+                                                : data.deco->m_bForcedBarColor.value_or(CHyprColor{static_cast<uint64_t>(g_pOmarchyFloatingGlobalState->config.barColor->value())});
+  color.a *= data.a;
+  const bool SHOULDBLUR = g_pOmarchyFloatingGlobalState->config.barBlur->value() && *PENABLEBLURGLOBAL && color.a < 1.F;
+
+  return SHOULDBLUR;
+}
+
+std::optional<CBox> COmarchyFloatingBarPassElement::boundingBox() {
+  // Temporary fix: expand the bar bb a bit, otherwise occlusion gets too aggressive.
+  return data.deco->assignedBoxGlobal().translate(-OmarchyTitlebars::renderer()->m_renderData.pMonitor->m_position).expand(10);
+}
+
+bool COmarchyFloatingBarPassElement::needsPrecomputeBlur() { return false; }

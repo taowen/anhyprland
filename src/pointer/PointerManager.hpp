@@ -107,6 +107,9 @@ namespace Pointer {
         void onMonitorDisconnect();
         void updateCursorBackend();
         void onCursorMoved();
+#ifdef __ANDROID__
+        void reportAndroidCursorPosition();
+#endif
         void applyPendingTransformerMutations();
         bool hasCursor();
         void damageIfSoftware();

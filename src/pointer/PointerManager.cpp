@@ -361,10 +361,24 @@ void CPointerManager::updateCursorBackend() {
     }
 }
 
+#ifdef __ANDROID__
+void CPointerManager::reportAndroidCursorPosition() {
+    for (const auto& monitor : State::monitorState()->monitors()) {
+        if (!monitor->m_enabled || !monitor->m_output || monitor->m_output->getBackend()->type() != Aquamarine::AQ_BACKEND_ANDROID)
+            continue;
+
+        // The host draws the cursor in output buffer pixels, while Hyprland hit-tests in logical coordinates.
+        const auto position = getCursorPosForMonitor(monitor);
+        anhyprland_report_cursor_position(sc<int32_t>(position.x), sc<int32_t>(position.y));
+        return;
+    }
+    anhyprland_report_cursor_position(-1, -1);
+}
+#endif
+
 void CPointerManager::onCursorMoved() {
 #ifdef __ANDROID__
-    const auto POSITION = position();
-    anhyprland_report_cursor_position(sc<int32_t>(POSITION.x), sc<int32_t>(POSITION.y));
+    reportAndroidCursorPosition();
 #endif
     if (!hasCursor())
         return;
@@ -990,6 +1004,9 @@ void CPointerManager::onMonitorLayoutChange() {
     damageIfSoftware();
 
     m_pointerPos = closestValid(m_pointerPos);
+#ifdef __ANDROID__
+    reportAndroidCursorPosition();
+#endif
     updateCursorBackend();
     recheckEnteredOutputs();
 

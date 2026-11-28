@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--target", default="Hyprland", choices=["Hyprland", "hyprland_lib"])
+parser.add_argument("--target", default="Hyprland", choices=["Hyprland", "hyprland_lib", "omarchy_titlebars"])
 args = parser.parse_args()
 
 spec = importlib.util.spec_from_file_location("deps", Path(__file__).with_name("build-deps.py"))

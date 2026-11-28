@@ -646,6 +646,15 @@ protocolnew("${HYPRLAND_PROTOCOLS}/protocols" "hyprland-input-capture-v1"
             true)
 if(ANDROID)
   protocolnew("protocols" "wayland-android" true)
+  add_library(omarchy_titlebars SHARED
+    android/omarchy-titlebars/main.cpp
+    android/omarchy-titlebars/barDeco.cpp
+    android/omarchy-titlebars/BarPassElement.cpp
+    android/omarchy-titlebars/appName.cpp
+  )
+  add_dependencies(omarchy_titlebars Hyprland)
+  target_link_libraries(omarchy_titlebars PRIVATE "$<TARGET_FILE:Hyprland>"
+    PkgConfig::deps PkgConfig::hyprutils_dep PkgConfig::LUA OpenGL::GLES3)
 endif()
 protocolwayland()
 

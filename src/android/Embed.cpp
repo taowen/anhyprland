@@ -1,6 +1,9 @@
 #ifdef __ANDROID__
 #include "Embed.h"
+#include "../../android/omarchy-titlebars/AndroidCompositor.hpp"
 #include "../Compositor.hpp"
+#include "../animation/AnimationManager.hpp"
+#include "../config/shared/animation/AnimationTree.hpp"
 #include "../managers/SeatManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../layout/algorithm/tiled/yibu/YibuAlgorithm.hpp"
@@ -9,7 +12,12 @@
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/view/window/WindowMetadata.hpp"
 #include "../layout/space/Space.hpp"
+#include "../layout/LayoutManager.hpp"
 #include "../managers/fullscreen/FullscreenController.hpp"
+#include "../managers/input/InputManager.hpp"
+#include "../render/OpenGL.hpp"
+#include "../render/Renderer.hpp"
+#include "../render/decorations/DecorationPositioner.hpp"
 #include <aquamarine/backend/Android.hpp>
 #include <android/native_window.h>
 #include <android/log.h>
@@ -489,5 +497,20 @@ extern "C" int anhyprland_window_orientation(const char* app_id, int axis) {
 
 extern "C" int anhyprland_stop() {
     return enqueue([] { g_pCompositor->stopCompositor(); });
+}
+
+namespace OmarchyTitlebars {
+    CDecorationPositioner* decorationPositioner() { return g_pDecorationPositioner.get(); }
+    CInputManager* inputManager() { return g_pInputManager.get(); }
+    CSeatManager* seatManager() { return g_pSeatManager.get(); }
+    Layout::CLayoutManager* layoutManager() { return g_layoutManager.get(); }
+    Render::IHyprRenderer* renderer() { return g_pHyprRenderer.get(); }
+    Render::GL::CHyprOpenGLImpl* openGL() { return Render::GL::g_pHyprOpenGL.get(); }
+    PHLANIMVAR<CHyprColor> createBarColorAnimation(const CHyprColor& color, const PHLWINDOW& window) {
+        // Keep the animated variable's RTTI in the library whose tick casts it.
+        PHLANIMVAR<CHyprColor> animation;
+        Animation::mgr()->createAnimation(color, animation, Config::animationTree()->getAnimationPropertyConfig("border"), window, AVARDAMAGE_NONE);
+        return animation;
+    }
 }
 #endif
