@@ -37,6 +37,7 @@ namespace Layout::Tiled {
         SP<ITarget>             getNextCandidate(SP<ITarget>) override;
         std::optional<Vector2D> predictSizeForNewTarget() override;
         void                    action(int action, int target, int toolbarPixels);
+        void                    minimize(SP<ITarget>);
         bool                    pointer(double x, double y, uint32_t button, bool pressed);
         static CYibuAlgorithm*  active();
         bool                    windowVisible(PHLWINDOW window) const;

@@ -309,6 +309,7 @@ namespace Desktop::View {
             CHyprSignalListener stateRequest;
             CHyprSignalListener configureRequest;
             CHyprSignalListener geometryChanged;
+            CHyprSignalListener geometryHintsChanged;
             CHyprSignalListener activationRequest;
             CHyprSignalListener moveRequest;
             CHyprSignalListener resizeRequest;

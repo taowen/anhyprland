@@ -116,6 +116,16 @@ void CYibuAlgorithm::select(SP<ITarget> target) {
     used(target);
     recalculate();
 }
+void CYibuAlgorithm::minimize(SP<ITarget> target) {
+    if (!target || m_main.lock() != target)
+        return;
+    if (coveredByFullscreen())
+        action(1, 0, 0);
+    // Keep the task and its tab, while excluding it from implicit reselection.
+    std::erase_if(m_recent, [&](const auto& task) { return task.lock() == target; });
+    m_main = getNextCandidate(target);
+    recalculate();
+}
 void CYibuAlgorithm::used(SP<ITarget> target) {
     std::erase_if(m_recent, [&](auto& t) { return !t || t.lock() == target; });
     m_recent.push_back(target);

@@ -46,7 +46,7 @@ namespace Desktop::View {
       private:
         void                       attach(PHLWINDOWREF window) override;
         void                       updateGeometry(bool emitEvent);
-        void                       updateGeometryHints();
+        bool                       updateGeometryHints();
         void                       updateMetadata(bool emitEvent);
         void                       updateTraits(bool emitEvent);
         void                       onAck(uint32_t serial);

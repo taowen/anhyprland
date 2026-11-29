@@ -133,7 +133,7 @@ CWaylandBackend::CWaylandBackend(SP<CXDGSurfaceResource> resource) : m_resource(
         const bool INITIAL = m_initialCommit;
 
         updateGeometry(true);
-        updateGeometryHints();
+        const bool HINTS_CHANGED = updateGeometryHints();
         updateMetadata(true);
         updateTraits(true);
 
@@ -142,6 +142,8 @@ CWaylandBackend::CWaylandBackend(SP<CXDGSurfaceResource> resource) : m_resource(
 
         m_events.commit.emit(INITIAL);
         m_initialCommit = false;
+        if (HINTS_CHANGED && m_mapped)
+            m_events.geometryHintsChanged.emit();
     });
     m_listeners.destroy = resource->m_events.destroy.listen([this] {
         updateGeometry(false);
@@ -386,13 +388,16 @@ void CWaylandBackend::updateGeometry(bool emitEvent) {
         m_events.geometryChanged.emit(m_geometry.box);
 }
 
-void CWaylandBackend::updateGeometryHints() {
+bool CWaylandBackend::updateGeometryHints() {
     const auto RESOURCE = m_resource.lock();
     if (!RESOURCE)
-        return;
+        return false;
 
-    m_currentGeometryHints = geometryHintsFrom(RESOURCE, eBackendState::BACKEND_STATE_CURRENT);
+    const auto current = geometryHintsFrom(RESOURCE, eBackendState::BACKEND_STATE_CURRENT);
+    const bool changed = current.minSize != m_currentGeometryHints.minSize || current.maxSize != m_currentGeometryHints.maxSize;
+    m_currentGeometryHints = current;
     m_pendingGeometryHints = geometryHintsFrom(RESOURCE, eBackendState::BACKEND_STATE_PENDING);
+    return changed;
 }
 
 void CWaylandBackend::updateMetadata(bool emitEvent) {

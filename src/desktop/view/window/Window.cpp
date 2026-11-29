@@ -144,6 +144,12 @@ void CWindow::attachBackendListeners() {
     m_backendListeners.stateRequest      = m_backend->m_events.stateRequest.listen([this](const auto& request) { onUpdateState(request); });
     m_backendListeners.configureRequest  = m_backend->m_events.configureRequest.listen([this](const auto& box) { onConfigureRequest(box); });
     m_backendListeners.geometryChanged   = m_backend->m_events.geometryChanged.listen([this](const auto& box) { onGeometryChanged(box); });
+    m_backendListeners.geometryHintsChanged = m_backend->m_events.geometryHintsChanged.listen([this] {
+        // Layouts with an independent client size must recompute their fitted
+        // geometry when a mapped client changes its constraints.
+        if (m_target->clientSize() && m_target->space())
+            m_target->space()->recalculate();
+    });
     m_backendListeners.activationRequest = m_backend->m_events.activationRequest.listen([this] { onActivationRequest(); });
     m_backendListeners.moveRequest       = m_backend->m_events.moveRequest.listen([this] { onMoveRequest(); });
     m_backendListeners.resizeRequest     = m_backend->m_events.resizeRequest.listen([this](eBackendResizeEdge edge) { onResizeRequest(edge); });
@@ -860,11 +866,15 @@ void CWindow::activate(bool force) {
 }
 
 void CWindow::onUpdateState(const SBackendStateRequest& request) {
-    // This desktop keeps windows available as tasks instead of iconifying
-    // them. Acknowledge the retained state: silently ignoring an X11 request
-    // leaves clients waiting for WM_STATE with their own window minimized.
-    if (request.minimized.has_value())
+    if (request.minimized.has_value()) {
+        // X11 windows retain their existing WM_STATE while Wayland tasks can
+        // return to their tab without losing their surface.
         m_backend->setMinimized(false);
+        if (*request.minimized && !m_backend->isX11()) {
+            if (auto* yibu = Layout::Tiled::CYibuAlgorithm::active())
+                yibu->minimize(layoutTarget());
+        }
+    }
 
     requestClientFullscreen({
         .fullscreen        = request.fullscreen,
