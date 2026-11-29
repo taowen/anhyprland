@@ -21,7 +21,7 @@ echo '}(std::to_array<std::pair<std::string_view, std::string_view>>({' >> ./src
 for filename in `ls ${SHADERS_SRC}`; do
 	echo "--	${filename}"
 	
-	{ echo -n 'R"#('; cat ${SHADERS_SRC}/${filename}; echo ')#"'; } > ./src/render/shaders/${filename}.inc
+	{ printf '%s' 'R"#('; cat "${SHADERS_SRC}/${filename}"; printf '%s\n' ')#"'; } > "./src/render/shaders/${filename}.inc"
 	echo "{\"${filename}\"," >> ./src/render/shaders/Shaders.hpp
 	echo "#include \"./${filename}.inc\"" >> ./src/render/shaders/Shaders.hpp
 	echo "}," >> ./src/render/shaders/Shaders.hpp

@@ -17,7 +17,7 @@ NATIVE_PKG = BUILD / "native-pkgconfig"
 ARLINUX = Path(os.environ.get("ARLINUX_DIR", ROOT.parent / "arlinux")).resolve()
 SHARED = ARLINUX / "build/ndk-prefix"
 NDK = Path(os.environ.get("ANDROID_NDK_HOME", Path.home() / "Android/Sdk/ndk/29.0.14206865"))
-NDK_HOST = "windows-x86_64" if os.name == "nt" else "linux-x86_64"
+NDK_HOST = {"win32": "windows-x86_64", "darwin": "darwin-x86_64", "linux": "linux-x86_64"}[sys.platform]
 NDK_TOOLBIN = NDK / "toolchains/llvm/prebuilt" / NDK_HOST / "bin"
 LOCK = json.loads((ROOT / "android/deps.lock.json").read_text())
 JOBS = os.environ.get("JOBS", str(min(os.cpu_count() or 2, 8)))
@@ -232,11 +232,13 @@ def meson(name, options=()):
 def autotools(name, options=(), host=False):
     src = source(name)
     env = os.environ.copy() if host else cross_env()
-    if os.name != "nt":
+    aclocal = [msys_path(SHARED / "share/aclocal")]
+    if sys.platform == "linux":
         env["PATH"] = "/home/linuxbrew/.linuxbrew/bin:" + env["PATH"]
-        env["ACLOCAL_PATH"] = "/home/linuxbrew/.linuxbrew/share/aclocal:" + str(SHARED / "share/aclocal")
-    else:
-        env["ACLOCAL_PATH"] = msys_path(SHARED / "share/aclocal")
+        aclocal.insert(0, "/home/linuxbrew/.linuxbrew/share/aclocal")
+    if env.get("ACLOCAL_PATH"):
+        aclocal.append(env["ACLOCAL_PATH"])
+    env["ACLOCAL_PATH"] = ":".join(aclocal)
     if not (src / "configure").exists() or name == "libxcb-errors":
         run_posix(["autoreconf", "-fi"], cwd=src, env=env)
     build = BUILD / (("host-" if host else "android-") + name)
